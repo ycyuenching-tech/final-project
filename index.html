@@ -368,7 +368,7 @@ body.sb-open #sidebar{transform:translateX(0);}
         <script src="js/labelgun.min.js"></script>
         <script src="js/labels.js"></script>
         <script src="js/leaflet.photon.js"></script>
-        <script src="data/___1.js"></script>
+        <script src="data/1.js"></script>
         <script src="temples.js"></script>
         <script>
         var map = L.map('map', {
@@ -465,7 +465,26 @@ body.sb-open #sidebar{transform:translateX(0);}
         map.addLayer(layer_OPM100_2025_0);
                 /* ===== 自訂摘要彈窗：名字→照片_全景→區域→地址→評級→神祇→創建背景→選址＋建築格局/工藝新分頁連結 ===== */
         function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
-        function imgPath(v){return 'images/' + String(v).replace(/[\\/:]/g, '_').trim();}
+        /* 圖片路徑正規化：
+           temples.js 的 pano 已是完整相對路徑（如 images/qgsi總照片_1.jpg），
+           舊版 QGIS 匯出則可能是純檔名。兩者都要能正確指向 images/ 底下，
+           並逐段編碼（中文／空格在 GitHub Pages 上必須編碼才不會 404）。 */
+        function imgPath(v){
+          var s = String(v == null ? '' : v).trim();
+          if(s === '' || s.toUpperCase() === 'N/A') return '';
+          // 已是 images/ 開頭的完整路徑 → 直接用
+          if(/^images\//i.test(s)) return s;
+          // 純檔名 → 補上 images/ 前綴，並把殘留的非法路徑字元換掉
+          s = s.replace(/^.*[\/\\]/, '');
+          s = s.replace(/[\\/:]/g, '_');
+          return 'images/' + s;
+        }
+        /* 逐段 URL 編碼：保留 / 作為路徑分隔符 */
+        function imgUrl(v){
+          var p = imgPath(v);
+          if(!p) return '';
+          return p.split('/').map(function(seg){return encodeURIComponent(seg);}).join('/');
+        }
         function bulletsH(s){
           var lines = String(s==null?'':s).split('\n').map(function(x){return x.trim();}).filter(Boolean);
           return lines.map(function(x){
@@ -479,7 +498,7 @@ body.sb-open #sidebar{transform:translateX(0);}
           var s = String(v).trim();
           if(s === '' || s.toUpperCase() === 'N/A') return '';
           return '<div style="position:relative;margin-bottom:10px;">' +
-                 '<img src="' + imgPath(s) + '" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);">' +
+                 '<img src="' + imgUrl(s) + '" alt="廟宇照片" loading="lazy" decoding="async" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);">' +
                  '<span style="position:absolute;right:8px;bottom:8px;background:rgba(255,253,248,.88);font-size:.62rem;padding:2px 9px;border-radius:999px;color:#3A3226;pointer-events:none;">🔍 點擊放大</span>' +
                  '</div>';
         }

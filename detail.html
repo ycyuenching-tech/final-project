@@ -73,6 +73,19 @@ section.field h2::after{content:'';flex:1;height:1px;background:rgba(199,62,46,.
   font-size:.62rem;color:var(--muted);margin-top:5px;
   word-break:break-all;line-height:1.6;
 }
+/* 照片分組標題 */
+.wall .grp-h{
+  grid-column:1/-1;font-size:.7rem;letter-spacing:.2em;color:var(--red);
+  font-weight:700;margin:6px 0 2px;padding-bottom:5px;
+  border-bottom:1.5px dashed rgba(217,164,65,.55);
+}
+.wall .grp-h:first-child{margin-top:0;}
+/* 文字區塊標題（建築格局頁的工藝文字） */
+.blk-h{
+  font-size:.78rem;letter-spacing:.2em;color:var(--red);font-weight:700;
+  margin:14px 0 6px;padding-bottom:4px;
+  border-bottom:1.5px dashed rgba(199,62,46,.25);
+}
 .foot{
   margin-top:22px;font-size:.68rem;color:#B0A289;line-height:1.9;text-align:center;
 }
@@ -169,6 +182,17 @@ function srcFiles(paths){
   return out;
 }
 
+/* 安全組圖片 URL：保留路徑分隔符，其餘字元逐段編碼。
+   避免 encodeURI 漏掉 ? # & 等會截斷 URL 的字元（GitHub Pages 對此特別敏感）。 */
+function safeImgUrl(p){
+  if(p == null) return '';
+  let s = String(p).trim();
+  if(s === '') return '';
+  // 去掉開頭斜線，避免被當成站點絕對路徑
+  s = s.replace(/^\/+/, '');
+  return s.split('/').map(seg => encodeURIComponent(seg)).join('/');
+}
+
 const el = document.getElementById('secText');
 const wall = document.getElementById('photoWall');
 
@@ -193,31 +217,65 @@ if(tab === 'src'){
   document.getElementById('secTitle').textContent = isCraft ? '工　藝' : '建築格局';
   const text = isCraft ? t.craft : t.layout;
   const lines = (text||'').split('\n').map(s=>s.trim()).filter(Boolean);
-  if(!lines.length || (lines.length===1 && lines[0].toUpperCase()==='N/A')){
+  const hasText = lines.length && !(lines.length===1 && lines[0].toUpperCase()==='N/A');
+  if(!hasText){
     el.innerHTML = '<div class="na">N/A · 此廟暫無此類文字資料</div>';
   }else{
     el.innerHTML = lines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join('');
+    /* 建築格局頁：工藝文字緊接其後（延伸展示，唔使撳去另一個分頁先睇到） */
+    if(!isCraft){
+      const craftLines = (t.craft||'').split('\n').map(s=>s.trim()).filter(Boolean);
+      const hasCraft = craftLines.length && !(craftLines.length===1 && craftLines[0].toUpperCase()==='N/A');
+      if(hasCraft){
+        el.insertAdjacentHTML('beforeend',
+          '<div class="blk-h">工　藝</div>' +
+          craftLines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join(''));
+      }
+    }
   }
 
-  /* 照片牆 */
-  const phs = isCraft ? t.craftPhotos : t.layoutPhotos;
-  if(!phs || !phs.length || (phs.length===1 && phs[0]==='N/A')){
-    wall.innerHTML = '<div class="na">N/A · 此廟暫無此類照片（Excel 標示）</div>';
+  /* 照片牆：分組顯示，避免使用者看到空白頁面 */
+  const uniq = arr => { const o=[]; (arr||[]).forEach(p=>{ if(p && p!=='N/A' && p.toUpperCase()!=='N/A' && !o.includes(p)) o.push(p); }); return o; };
+  const layoutPhs = uniq(t.layoutPhotos);
+  const craftPhs  = uniq(t.craftPhotos);
+  const panoPhs   = uniq(t.pano);
+
+  /* 建築格局頁：建築照 + 工藝照（工藝細節本身就是建築構成的一部分，故一併列出） */
+  const groups = isCraft
+    ? [{label:'工　藝 照 片', list: craftPhs, cap:'工藝'}]
+    : [{label:'建 築 格 局 照 片', list: layoutPhs, cap:'建築格局'}]
+      .concat(craftPhs.length ? [{label:'工 藝 細 部（與建築一體）', list: craftPhs, cap:'工藝細部'}] : []);
+
+  const allGroups = groups.filter(g=>g.list.length);
+  if(!allGroups.length){
+    wall.innerHTML = '<div class="na">N/A · 此廟暫無照片記錄</div>';
     wall.style.display = 'block';
   }else{
-    phs.forEach((p,i)=>{
-      const fig = document.createElement('figure');
-      const img = document.createElement('img');
-      img.src = encodeURI(p);
-      img.alt = t.name + (isCraft?' 工藝':' 建築格局') + ' 照片 ' + (i+1);
-      img.onerror = function(){
-        const d = document.createElement('div');
-        d.className = 'broken';
-        d.textContent = '✗ 照片載入失敗';
-        this.replaceWith(d);
-      };
-      fig.appendChild(img);
-      wall.appendChild(fig);
+    allGroups.forEach(g=>{
+      const h = document.createElement('div');
+      h.className = 'grp-h';
+      h.textContent = g.label + '（' + g.list.length + '）';
+      wall.appendChild(h);
+      g.list.forEach((p,i)=>{
+        const fig = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = safeImgUrl(p);
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.alt = t.name + ' ' + g.cap + ' 照片 ' + (i+1);
+        img.onerror = function(){
+          const d = document.createElement('div');
+          d.className = 'broken';
+          d.textContent = '✗ 照片載入失敗';
+          d.title = p;
+          this.replaceWith(d);
+        };
+        fig.appendChild(img);
+        const cap = document.createElement('figcaption');
+        cap.textContent = g.cap + ' ' + (i+1) + ' / ' + g.list.length;
+        fig.appendChild(cap);
+        wall.appendChild(fig);
+      });
     });
   }
 }
