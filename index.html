@@ -467,16 +467,31 @@ body.sb-open #sidebar{transform:translateX(0);}
         function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
         /* 圖片路徑正規化：
            temples.js 的 pano 已是完整相對路徑（如 images/qgsi總照片_1.jpg），
-           舊版 QGIS 匯出則可能是純檔名。兩者都要能正確指向 images/ 底下，
-           並逐段編碼（中文／空格在 GitHub Pages 上必須編碼才不會 404）。 */
+           但 QGIS 匯出的欄位仍可能是「本機絕對路徑」（例如
+           /Users/.../photo/qgsi總照片/1.jpg），必須即時換算成線上實際檔名，
+           否則會變成 images/1.jpg 而 404。
+           換算規則：取父資料夾名 + "_" + 主檔名（不含副檔名），
+           例如 .../qgsi總照片/1.jpg → qgsi總照片_1.jpg */
         function imgPath(v){
           var s = String(v == null ? '' : v).trim();
           if(s === '' || s.toUpperCase() === 'N/A') return '';
           // 已是 images/ 開頭的完整路徑 → 直接用
           if(/^images\//i.test(s)) return s;
+          var file = s.replace(/^.*[\/\\]/, '');
+          var m = s.match(/^.*[\/\\]([^\/\\]+)[\/\\]([^\/\\]+)$/);
+          if(m){
+            var dir = m[1], fn = m[2];
+            if(/^[qQ]gsi/.test(dir)){
+              // photo/qgsi總照片/1.jpg → images/qgsi總照片_1.jpg
+              return 'images/' + dir + '_' + fn;
+            }
+            // photo/<廟名資料夾>/<檔名> → images/<廟名>_<檔名>
+            // 例：.../photo/1.銅鑼灣天后廟/47-4.jpeg → images/1.銅鑼灣天后廟_47-4.jpeg
+            var pm = s.match(/[\/\\]photo[\/\\]([^\/\\]+)[\/\\]([^\/\\]+)$/);
+            if(pm) return 'images/' + pm[1] + '_' + pm[2];
+          }
           // 純檔名 → 補上 images/ 前綴，並把殘留的非法路徑字元換掉
-          s = s.replace(/^.*[\/\\]/, '');
-          s = s.replace(/[\\/:]/g, '_');
+          s = file.replace(/[\\/:]/g, '_');
           return 'images/' + s;
         }
         /* 逐段 URL 編碼：保留 / 作為路徑分隔符 */
@@ -492,6 +507,14 @@ body.sb-open #sidebar{transform:translateX(0);}
                    '<span style="position:absolute;left:0;color:#D9A441;font-weight:700;">→</span>' +
                    escH(x.replace(/^→\s*/,'')) + '</div>';
           }).join('');
+        }
+        /* 取全景照片路徑：
+           優先用 temples.js 的 pano（已是 images/ 相對路徑、檔名已重新命名），
+           沒有才退回 QGIS 欄位（可能是本機絕對路徑，由 imgPath 換算）。 */
+        function panoOf(rec, fallback){
+          var p = rec && rec.pano;
+          if(p && p.length && p[0] && p[0].toUpperCase() !== 'N/A') return p[0];
+          return fallback;
         }
         function panoImg(v){
           if(v == null) return '';
@@ -531,7 +554,7 @@ body.sb-open #sidebar{transform:translateX(0);}
             var html = '' +
               '<div style="font-family:\'PingFang HK\',\'Microsoft JhengHei\',sans-serif;min-width:240px;max-width:340px;background:#F7F0E3;border-radius:12px;padding:14px;color:#3A3226;">' +
                 '<h3 style="margin:0 0 10px;font-size:1.05rem;letter-spacing:.05em;border-left:4px solid #C73E2E;padding-left:8px;">' + escH(p['廟宇名字']) + '</h3>' +
-                panoImg(p['照片_全景_1']) +
+                panoImg(panoOf(T_, p['照片_全景_1'])) +
                 '<table style="width:100%;font-size:.78rem;line-height:1.9;border-collapse:collapse;">' +
                   '<tr><td style="color:#8C7F6B;width:64px;padding:2px 0;vertical-align:top;">區域</td><td>' + escH(p['區域']) + '</td></tr>' +
                   '<tr><td style="color:#8C7F6B;vertical-align:top;">地址</td><td>' + escH(p['廟宇地址']) + '</td></tr>' +
