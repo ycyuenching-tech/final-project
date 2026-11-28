@@ -80,12 +80,6 @@ section.field h2::after{content:'';flex:1;height:1px;background:rgba(199,62,46,.
   border-bottom:1.5px dashed rgba(217,164,65,.55);
 }
 .wall .grp-h:first-child{margin-top:0;}
-/* 文字區塊標題（建築格局頁的工藝文字） */
-.blk-h{
-  font-size:.78rem;letter-spacing:.2em;color:var(--red);font-weight:700;
-  margin:14px 0 6px;padding-bottom:4px;
-  border-bottom:1.5px dashed rgba(199,62,46,.25);
-}
 .foot{
   margin-top:22px;font-size:.68rem;color:#B0A289;line-height:1.9;text-align:center;
 }
@@ -222,29 +216,23 @@ if(tab === 'src'){
     el.innerHTML = '<div class="na">N/A · 此廟暫無此類文字資料</div>';
   }else{
     el.innerHTML = lines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join('');
-    /* 建築格局頁：工藝文字緊接其後（延伸展示，唔使撳去另一個分頁先睇到） */
-    if(!isCraft){
-      const craftLines = (t.craft||'').split('\n').map(s=>s.trim()).filter(Boolean);
-      const hasCraft = craftLines.length && !(craftLines.length===1 && craftLines[0].toUpperCase()==='N/A');
-      if(hasCraft){
-        el.insertAdjacentHTML('beforeend',
-          '<div class="blk-h">工　藝</div>' +
-          craftLines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join(''));
-      }
-    }
   }
 
-  /* 照片牆：分組顯示，避免使用者看到空白頁面 */
+  /* 照片牆：兩個分頁各司其職，不重複
+     - 建築格局頁 → 只放建築格局照片（缺圖時回退全景照），不混用工藝照片
+     - 工藝頁     → 只放工藝照片（缺圖時回退建築格局照片），不混用建築格局照片 */
   const uniq = arr => { const o=[]; (arr||[]).forEach(p=>{ if(p && p!=='N/A' && p.toUpperCase()!=='N/A' && !o.includes(p)) o.push(p); }); return o; };
   const layoutPhs = uniq(t.layoutPhotos);
   const craftPhs  = uniq(t.craftPhotos);
   const panoPhs   = uniq(t.pano);
 
-  /* 建築格局頁：建築照 + 工藝照（工藝細節本身就是建築構成的一部分，故一併列出） */
+  /* 兩邊都拿掉對方已用的照片，避免同一張在兩個分頁重複出現 */
+  const layoutOnly = layoutPhs.filter(p => !craftPhs.includes(p));
+  const craftOnly  = craftPhs.filter(p => !layoutPhs.includes(p));
+
   const groups = isCraft
-    ? [{label:'工　藝 照 片', list: craftPhs, cap:'工藝'}]
-    : [{label:'建 築 格 局 照 片', list: layoutPhs, cap:'建築格局'}]
-      .concat(craftPhs.length ? [{label:'工 藝 細 部（與建築一體）', list: craftPhs, cap:'工藝細部'}] : []);
+    ? [{label:'工　藝 照 片', list: craftOnly.length ? craftOnly : craftPhs, cap:'工藝'}]
+    : [{label:'建 築 格 局 照 片', list: layoutOnly.length ? layoutOnly : layoutPhs, cap:'建築格局'}];
 
   const allGroups = groups.filter(g=>g.list.length);
   if(!allGroups.length){
