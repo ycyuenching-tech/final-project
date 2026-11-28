@@ -6,11 +6,11 @@
         <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <link rel="stylesheet" href="css/leaflet.css?v=20261128c">
-        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128c">
-        <link rel="stylesheet" href="css/qgis2web.css?v=20261128c">
-        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128c">
-        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128c">
+        <link rel="stylesheet" href="css/leaflet.css?v=20261128d">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128d">
+        <link rel="stylesheet" href="css/qgis2web.css?v=20261128d">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128d">
+        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128d">
         <style>
         html, body, #map {
             width: 100%;
@@ -368,8 +368,8 @@ body.sb-open #sidebar{transform:translateX(0);}
         <script src="js/labelgun.min.js"></script>
         <script src="js/labels.js"></script>
         <script src="js/leaflet.photon.js"></script>
-        <script src="data/1.js?v=20261128c"></script>
-        <script src="temples.js?v=20261128c"></script>
+        <script src="data/1.js?v=20261128d"></script>
+        <script src="temples.js?v=20261128d"></script>
         <script>
         var map = L.map('map', {
             zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false,
@@ -517,12 +517,14 @@ body.sb-open #sidebar{transform:translateX(0);}
                 if(key.replace(/\.[A-Za-z0-9]+$/, '') === stemKey) return idx[key];
               }
             }
-            // 都找不到就退回原本猜的（至少格式對）
-            if(cands.length) return cands[0];
+            // 都找不到 → 回傳空字串（由 pickPhoto 改用該廟其他照片），
+            // 寧可顯示「暫無照片」，也不要給一個必定 404 的假路徑
           }
           // 純檔名 → 補上 images/ 前綴，並把殘留的非法路徑字元換掉
           s = file.replace(/[\\/:]/g, '_');
-          return 'images/' + s;
+          var guess = 'images/' + s;
+          var idx2 = imgIndex();
+          return idx2[guess.replace(/^images\//i,'').toLowerCase()] ? guess : '';
         }
         /* 逐段 URL 編碼：保留 / 作為路徑分隔符 */
         function imgUrl(v){
@@ -538,20 +540,41 @@ body.sb-open #sidebar{transform:translateX(0);}
                    escH(x.replace(/^→\s*/,'')) + '</div>';
           }).join('');
         }
-        /* 取全景照片路徑：
-           優先用 temples.js 的 pano（已是 images/ 相對路徑、檔名已重新命名），
-           沒有才退回 QGIS 欄位（可能是本機絕對路徑，由 imgPath 換算）。 */
-        function panoOf(rec, fallback){
+        /* 選一張「確定存在」的全景照片：
+           1. 先用 temples.js 的 pano（已是 images/ 相對路徑、檔名已重新命名）
+           2. 再用 QGIS 欄位（可能是本機絕對路徑，由 imgPath 換算）
+           3. 都不行 → 退回該廟任何一張已存在的照片（layoutPhotos / craftPhotos）
+           4. 真的都沒有 → 回傳空字串，讓畫面顯示「暫無照片」而不是破圖圖示 */
+        function pickPhoto(rec, fallback){
+          var idx = imgIndex();
+          function exists(p){
+            if(!p) return false;
+            var raw = imgPath(p);
+            if(!raw) return false;
+            return !!idx[raw.replace(/^images\//i,'').toLowerCase()];
+          }
           var p = rec && rec.pano;
-          if(p && p.length && p[0] && p[0].toUpperCase() !== 'N/A') return p[0];
-          return fallback;
+          if(p && p.length && p[0] && p[0].toUpperCase() !== 'N/A' && exists(p[0])) return p[0];
+          if(fallback && exists(fallback)) return fallback;
+          if(rec){
+            var all = [].concat(rec.layoutPhotos || [], rec.craftPhotos || []);
+            for(var i=0; i<all.length; i++){
+              if(all[i] && all[i].toUpperCase() !== 'N/A' && exists(all[i])) return all[i];
+            }
+          }
+          return '';
         }
         function panoImg(v){
           if(v == null) return '';
           var s = String(v).trim();
           if(s === '' || s.toUpperCase() === 'N/A') return '';
+          var u = imgUrl(s);
+          if(!u){
+            /* 沒有可用照片時顯示提示，而不是破圖圖示 */
+            return '<div style="margin-bottom:10px;padding:26px 12px;text-align:center;background:rgba(255,253,248,.7);border:1.5px dashed #D9A441;border-radius:8px;color:#8C7F6B;font-size:.78rem;letter-spacing:.08em;">此廟暫無照片記錄</div>';
+          }
           return '<div style="position:relative;margin-bottom:10px;">' +
-                 '<img src="' + imgUrl(s) + '" alt="廟宇照片" loading="lazy" decoding="async" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);">' +
+                 '<img src="' + u + '" alt="廟宇照片" loading="lazy" decoding="async" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);">' +
                  '<span style="position:absolute;right:8px;bottom:8px;background:rgba(255,253,248,.88);font-size:.62rem;padding:2px 9px;border-radius:999px;color:#3A3226;pointer-events:none;">🔍 點擊放大</span>' +
                  '</div>';
         }
@@ -584,7 +607,7 @@ body.sb-open #sidebar{transform:translateX(0);}
             var html = '' +
               '<div style="font-family:\'PingFang HK\',\'Microsoft JhengHei\',sans-serif;min-width:240px;max-width:340px;background:#F7F0E3;border-radius:12px;padding:14px;color:#3A3226;">' +
                 '<h3 style="margin:0 0 10px;font-size:1.05rem;letter-spacing:.05em;border-left:4px solid #C73E2E;padding-left:8px;">' + escH(p['廟宇名字']) + '</h3>' +
-                panoImg(panoOf(T_, p['照片_全景_1'])) +
+                panoImg(pickPhoto(T_.rec, p['照片_全景_1'])) +
                 '<table style="width:100%;font-size:.78rem;line-height:1.9;border-collapse:collapse;">' +
                   '<tr><td style="color:#8C7F6B;width:64px;padding:2px 0;vertical-align:top;">區域</td><td>' + escH(p['區域']) + '</td></tr>' +
                   '<tr><td style="color:#8C7F6B;vertical-align:top;">地址</td><td>' + escH(p['廟宇地址']) + '</td></tr>' +
