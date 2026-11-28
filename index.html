@@ -6,11 +6,11 @@
         <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <link rel="stylesheet" href="css/leaflet.css?v=20261128b">
-        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128b">
-        <link rel="stylesheet" href="css/qgis2web.css?v=20261128b">
-        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128b">
-        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128b">
+        <link rel="stylesheet" href="css/leaflet.css?v=20261128c">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128c">
+        <link rel="stylesheet" href="css/qgis2web.css?v=20261128c">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128c">
+        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128c">
         <style>
         html, body, #map {
             width: 100%;
@@ -368,8 +368,8 @@ body.sb-open #sidebar{transform:translateX(0);}
         <script src="js/labelgun.min.js"></script>
         <script src="js/labels.js"></script>
         <script src="js/leaflet.photon.js"></script>
-        <script src="data/1.js?v=20261128b"></script>
-        <script src="temples.js?v=20261128b"></script>
+        <script src="data/1.js?v=20261128c"></script>
+        <script src="temples.js?v=20261128c"></script>
         <script>
         var map = L.map('map', {
             zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false,
@@ -748,6 +748,79 @@ body.sb-open #sidebar{transform:translateX(0);}
         map.createPane('pane____1');
         map.getPane('pane____1').style.zIndex = 401;
         map.getPane('pane____1').style['mix-blend-mode'] = 'normal';
+        /* ===== 重疊點錯開 =====
+           廟宇座標來自官方資料，保持原值不變（資料正確性優先）。
+           僅在「渲染」時，把彼此靠得太近的點沿圓周平均散開，
+           避免使用者在某些縮放層級下只看到一個點、分不清哪間是哪間。
+           判定基準：以當前縮放層級下，兩點像素距離小於 (R_VIS + R_VIS + 間距) 即視為重疊。 */
+        var CLUSTER_MIN_PX = 26;   /* 兩點中心小於此像素距離就開始錯開 */
+        var CLUSTER_GAP_PX = 34;   /* 錯開後相鄰點的目標間距 */
+        function buildOffsets(features){
+          var items = features.map(function(f, i){
+            var ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
+            return { i: i, ll: ll, px: map.latLngToContainerPoint(L.latLng(ll[0], ll[1])) };
+          });
+          /* 以像素座標分組：距離 < CLUSTER_MIN_PX 的歸為同一群 */
+          var groups = [], used = new Array(items.length).fill(false);
+          items.forEach(function(a, ai){
+            if(used[ai]) return;
+            var g = [a]; used[ai] = true;
+            for(var j = ai+1; j < items.length; j++){
+              if(used[j]) continue;
+              var b = items[j];
+              if(Math.abs(a.px.x - b.px.x) < CLUSTER_MIN_PX && Math.abs(a.px.y - b.px.y) < CLUSTER_MIN_PX){
+                g.push(b); used[j] = true;
+              }
+            }
+            if(g.length > 1) groups.push(g);
+          });
+          var offsets = new Array(features.length);
+          groups.forEach(function(g){
+            /* 以該群平均像素位置為中心，環形均分 */
+            var cx = 0, cy = 0;
+            g.forEach(function(it){ cx += it.px.x; cy += it.px.y; });
+            cx /= g.length; cy /= g.length;
+            var n = g.length;
+            var radius = CLUSTER_GAP_PX * (n <= 2 ? 0.55 : (n <= 4 ? 0.72 : 0.9));
+            g.forEach(function(it, k){
+              /* 兩點時排成「左上／右下」斜線，比上下垂直更容易分辨歸屬；
+                 三點以上用環形均分，角度起點偏左上 135° */
+              var ang = (n === 2)
+                        ? (-Math.PI * 0.75 + Math.PI * k)
+                        : (-Math.PI * 0.75 + (2*Math.PI*k)/n);
+              offsets[it.i] = { dx: Math.cos(ang)*radius, dy: Math.sin(ang)*radius };
+            });
+          });
+          return offsets;
+        }
+        var OFFSETS____1 = buildOffsets(json____1.features || json____1);
+        /* 用 feature 物件直接對應位移，避免每次 indexOf 掃描 */
+        var OFFMAP____1 = new Map();
+        (json____1.features || json____1).forEach(function(f, i){
+          if(OFFSETS____1[i]) OFFMAP____1.set(f, OFFSETS____1[i]);
+        });
+        function applyOffsets(){
+          /* 錯開位移依賴當前視口像素座標，地圖縮放／視窗改變後要重算 */
+          if(typeof layer____1 === 'undefined' || !layer____1) return;
+          var offs = buildOffsets(json____1.features || json____1);
+          var map2 = new Map();
+          (json____1.features || json____1).forEach(function(f, i){
+            if(offs[i]) map2.set(f, offs[i]);
+          });
+          layer____1.eachLayer(function(m){
+            var f = m.feature;
+            var off = map2.get(f);
+            var ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+            if(off && (off.dx || off.dy)){
+              var p = map.latLngToContainerPoint(ll);
+              var moved = map.containerPointToLatLng(L.point(p.x + off.dx, p.y + off.dy));
+              m.setLatLng(L.latLng(moved.lat, moved.lng));
+            }else{
+              m.setLatLng(ll);
+            }
+            if(m._hit) m._hit.setLatLng(m.getLatLng());
+          });
+        }
         var layer____1 = new L.geoJson(json____1, {
             attribution: '',
             interactive: true,
@@ -760,11 +833,55 @@ body.sb-open #sidebar{transform:translateX(0);}
                     feature: feature,
                     variables: {}
                 };
+                /* 套用錯開位移（像素 → 經緯度） */
+                var off = OFFMAP____1.get(feature);
+                if(off && (off.dx || off.dy)){
+                    var p = map.latLngToContainerPoint(latlng);
+                    var moved = map.containerPointToLatLng(L.point(p.x + off.dx, p.y + off.dy));
+                    latlng = L.latLng(moved.lat, moved.lng);
+                }
                 return L.circleMarker(latlng, style____1_0(feature));
             },
         });
         bounds_group.addLayer(layer____1);
         map.addLayer(layer____1);
+        /* ===== 錯開點的引導線 =====
+           點被錯開後，用一條細虛線連回真實座標，
+           讓使用者知道「這間廟實際就在這個位置」，不會誤以為資料有誤。 */
+        var linkLayer____1 = L.layerGroup();
+        map.addLayer(linkLayer____1);
+        function drawLinks(){
+          linkLayer____1.clearLayers();
+          var offs = buildOffsets(json____1.features || json____1);
+          (json____1.features || json____1).forEach(function(f, i){
+            var off = offs[i];
+            if(!off || (!off.dx && !off.dy)) return;
+            var ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+            var p = map.latLngToContainerPoint(ll);
+            var moved = map.containerPointToLatLng(L.point(p.x + off.dx, p.y + off.dy));
+            var line = L.polyline([ll, L.latLng(moved.lat, moved.lng)], {
+              pane: 'pane____1',
+              color: 'rgba(199,62,46,0.55)',
+              weight: 1,
+              opacity: 0.75,
+              dashArray: '3,3',
+              interactive: false
+            });
+            /* 線畫在點下面 */
+            line.bringToBack();
+            linkLayer____1.addLayer(line);
+            /* 真實位置加一個小空心圈作標記 */
+            var anchor = L.circleMarker(ll, {
+              pane: 'pane____1',
+              radius: 3,
+              color: 'rgba(199,62,46,0.85)',
+              weight: 1.2,
+              fill: false,
+              interactive: false
+            });
+            linkLayer____1.addLayer(anchor);
+          });
+        }
         /* 放大可點擊範圍：每個點配一個透明較大圓形熱區（外觀不變），點中即開彈窗 */
         var hitGroup = L.featureGroup();
         layer____1.getLayers().forEach(function(m){
@@ -799,9 +916,14 @@ body.sb-open #sidebar{transform:translateX(0);}
           map.setMaxBounds(imgB);
         }
         lockMap();
+        /* 縮放鎖定後才計算錯開位移（像素座標才準確），之後再套用到 marker 上 */
+        applyOffsets();
+        drawLinks();
         window.addEventListener('resize', function(){
           map.setMinZoom(1); map.setMaxZoom(28); map.setMaxBounds(null);
           lockMap();
+          applyOffsets();
+          drawLinks();
         });
         L.ImageOverlay.include({
             getBounds: function () {
@@ -1053,6 +1175,9 @@ function setSidebar(open){
     map.invalidateSize();
     map.setMinZoom(1); map.setMaxZoom(28); map.setMaxBounds(null);
     lockMap();
+    /* 側邊欄開合會改變視口寬度 → 像素座標改變 → 重算重疊點錯開 */
+    applyOffsets();
+    drawLinks();
   }, 300);
 }
 document.getElementById('filterToggle').addEventListener('click', function(){
