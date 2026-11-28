@@ -6,11 +6,11 @@
         <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
-        <link rel="stylesheet" href="css/leaflet.css?v=20261128a">
-        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128a">
-        <link rel="stylesheet" href="css/qgis2web.css?v=20261128a">
-        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128a">
-        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128a">
+        <link rel="stylesheet" href="css/leaflet.css?v=20261128b">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css?v=20261128b">
+        <link rel="stylesheet" href="css/qgis2web.css?v=20261128b">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css?v=20261128b">
+        <link rel="stylesheet" href="css/leaflet.photon.css?v=20261128b">
         <style>
         html, body, #map {
             width: 100%;
@@ -368,8 +368,8 @@ body.sb-open #sidebar{transform:translateX(0);}
         <script src="js/labelgun.min.js"></script>
         <script src="js/labels.js"></script>
         <script src="js/leaflet.photon.js"></script>
-        <script src="data/1.js?v=20261128a"></script>
-        <script src="temples.js?v=20261128a"></script>
+        <script src="data/1.js?v=20261128b"></script>
+        <script src="temples.js?v=20261128b"></script>
         <script>
         var map = L.map('map', {
             zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false,
@@ -470,8 +470,27 @@ body.sb-open #sidebar{transform:translateX(0);}
            但 QGIS 匯出的欄位仍可能是「本機絕對路徑」（例如
            /Users/.../photo/qgsi總照片/1.jpg），必須即時換算成線上實際檔名，
            否則會變成 images/1.jpg 而 404。
-           換算規則：取父資料夾名 + "_" + 主檔名（不含副檔名），
-           例如 .../qgsi總照片/1.jpg → qgsi總照片_1.jpg */
+
+           坑：副檔名不一定相同 —— 原始 photo/qgsi總照片/26.jpg 實際上是 .webp，
+           36 是 .webp、38 是 .png。所以不能單靠規則猜副檔名，
+           必須對照「線上實際存在的檔名清單」來挑出正確的那一個。 */
+        /* 線上實際存在的圖片檔名清單（由 temples.js 推導），用來消歧副檔名 */
+        var IMG_INDEX = null;
+        function imgIndex(){
+          if(IMG_INDEX) return IMG_INDEX;
+          IMG_INDEX = {};
+          (TEMPLES || []).forEach(function(t){
+            ['pano','layoutPhotos','craftPhotos'].forEach(function(k){
+              (t[k] || []).forEach(function(p){
+                if(p && p.toUpperCase() !== 'N/A'){
+                  var base = p.replace(/^images\//i, '');
+                  IMG_INDEX[base.toLowerCase()] = p;
+                }
+              });
+            });
+          });
+          return IMG_INDEX;
+        }
         function imgPath(v){
           var s = String(v == null ? '' : v).trim();
           if(s === '' || s.toUpperCase() === 'N/A') return '';
@@ -481,14 +500,25 @@ body.sb-open #sidebar{transform:translateX(0);}
           var m = s.match(/^.*[\/\\]([^\/\\]+)[\/\\]([^\/\\]+)$/);
           if(m){
             var dir = m[1], fn = m[2];
-            if(/^[qQ]gsi/.test(dir)){
-              // photo/qgsi總照片/1.jpg → images/qgsi總照片_1.jpg
-              return 'images/' + dir + '_' + fn;
-            }
-            // photo/<廟名資料夾>/<檔名> → images/<廟名>_<檔名>
-            // 例：.../photo/1.銅鑼灣天后廟/47-4.jpeg → images/1.銅鑼灣天后廟_47-4.jpeg
+            var idx = imgIndex();
+            // 先試完全相符（父資料夾_檔名，含原副檔名）
+            var cands = [];
+            if(/^[qQ]gsi/.test(dir)) cands.push('images/' + dir + '_' + fn);
             var pm = s.match(/[\/\\]photo[\/\\]([^\/\\]+)[\/\\]([^\/\\]+)$/);
-            if(pm) return 'images/' + pm[1] + '_' + pm[2];
+            if(pm) cands.push('images/' + pm[1] + '_' + pm[2]);
+            for(var i=0;i<cands.length;i++){
+              if(idx[cands[i].replace(/^images\//,'').toLowerCase()]) return cands[i];
+            }
+            // 再試「同主檔名、不同副檔名」的版本（26.jpg → 26.webp）
+            var stem = fn.replace(/\.[A-Za-z0-9]+$/, '');
+            for(var j=0;j<cands.length;j++){
+              var stemKey = cands[j].replace(/\.[A-Za-z0-9]+$/, '').replace(/^images\//,'').toLowerCase();
+              for(var key in idx){
+                if(key.replace(/\.[A-Za-z0-9]+$/, '') === stemKey) return idx[key];
+              }
+            }
+            // 都找不到就退回原本猜的（至少格式對）
+            if(cands.length) return cands[0];
           }
           // 純檔名 → 補上 images/ 前綴，並把殘留的非法路徑字元換掉
           s = file.replace(/[\\/:]/g, '_');
