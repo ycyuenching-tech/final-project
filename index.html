@@ -1,0 +1,1036 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        </style>
+<style>
+/* ================= 遊戲外殼樣式 ================= */
+:root{
+  --paper:#F7F0E3; --card:#FFFDF8; --ink:#3A3226; --muted:#8C7F6B;
+  --red:#C73E2E; --red-dark:#8F2A1F; --gold:#D9A441; --gold-dark:#B4832B;
+  --serif:"Songti SC","Noto Serif TC","Source Han Serif TC","STSong",Georgia,serif;
+}
+/* 頂欄 HUD */
+.hud{
+  position:fixed;top:0;left:0;right:0;z-index:900;
+  background:rgba(247,240,227,.94);backdrop-filter:blur(6px);
+  border-bottom:2px solid var(--gold);
+  display:flex;align-items:center;gap:12px;
+  padding:8px 16px;
+}
+.hud .logo{font-family:var(--serif);font-weight:700;font-size:.95rem;color:var(--red);letter-spacing:.12em;white-space:nowrap;}
+.hud .bar-wrap{flex:1;max-width:280px;height:10px;border-radius:6px;background:#EADFC8;overflow:hidden;}
+.hud .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--gold),var(--gold-dark));transition:width .5s;border-radius:6px;}
+.hud .fu-count{font-size:.78rem;font-weight:700;color:var(--ink);white-space:nowrap;}
+.hud .mini-fu{width:26px;height:26px;border-radius:6px;background:var(--red);color:#F7F0E3;display:flex;align-items:center;justify-content:center;font-size:.6rem;font-family:var(--serif);}
+/* 全螢幕畫面 */
+.screen{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:var(--paper);}
+.screen.active{display:flex;}
+.title-inner{text-align:center;max-width:520px;padding:24px;}
+.title-inner .mascot{width:150px;margin-bottom:10px;animation:float 3s ease-in-out infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+.title-inner h1{font-family:var(--serif);font-size:clamp(2rem,6vw,2.9rem);color:var(--red);letter-spacing:.18em;margin:.4rem 0;}
+.title-inner .sub{font-size:.85rem;color:var(--muted);letter-spacing:.22em;line-height:2;}
+.btn-main{
+  margin-top:26px;font-size:1rem;font-weight:700;letter-spacing:.18em;
+  background:linear-gradient(180deg,var(--gold),var(--gold-dark));color:#FFFDF8;
+  border:none;border-radius:30px;padding:.9rem 2.6rem;
+  box-shadow:0 4px 0 rgba(180,131,43,.55);
+}
+.btn-main:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(180,131,43,.55);}
+/* 天后 × 香港小簡介卡 */
+.about-card{
+  display:block;margin:20px auto 0;text-align:left;
+  width:min(440px,100%);
+  background:var(--card);border:1.5px solid #D9C79E;border-radius:14px;
+  box-shadow:0 2px 8px rgba(58,50,38,.08);
+  font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+.about-card summary{
+  cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:center;
+  padding:10px 14px;font-size:.78rem;font-weight:700;letter-spacing:.08em;color:var(--red);
+  border-radius:14px;user-select:none;
+}
+.about-card summary::-webkit-details-marker{display:none;}
+.about-card summary:hover{color:var(--gold-dark);}
+.about-card[open] summary{border-bottom:1px dashed #D9C79E;}
+.about-body{padding:12px 18px 14px;max-height:34vh;overflow-y:auto;}
+.about-body p{margin:0 0 10px;font-size:.76rem;line-height:1.9;color:var(--ink);letter-spacing:.02em;}
+.about-body p:last-child{margin-bottom:0;}
+.about-body b{color:var(--red);}
+@media(max-width:560px){
+  .about-card{margin-top:14px;}
+  .about-body{max-height:30vh;}
+}
+/* 對話畫面 */
+.dialog-wrap{width:min(560px,92vw);padding:24px;}
+.bubble-area{display:flex;flex-direction:column;gap:14px;max-height:60vh;overflow-y:auto;padding:4px;}
+.bubble-row{display:flex;gap:10px;align-items:flex-end;opacity:0;transform:translateY(10px);transition:.4s;}
+.bubble-row.show{opacity:1;transform:translateY(0);}
+.bubble-row.me{flex-direction:row-reverse;}
+.avatar{flex-shrink:0;width:44px;height:44px;border-radius:12px;background:var(--card);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;overflow:hidden;}
+.avatar svg{width:36px;}
+.bubble{background:var(--card);border-radius:14px;padding:.8rem 1rem;font-size:.86rem;line-height:2;letter-spacing:.03em;box-shadow:0 2px 10px rgba(58,50,38,.1);max-width:78%;}
+.bubble-row.me .bubble{background:#E8F1E4;}
+.dialog-btns{text-align:center;margin-top:18px;}
+/* 終幕 */
+.finale-mask{position:fixed;inset:0;z-index:1100;display:none;align-items:center;justify-content:center;background:rgba(58,50,38,.5);}
+.finale-mask.open{display:flex;}
+.finale{background:var(--paper);border-radius:22px;padding:2.2rem 2.4rem;max-width:480px;width:90vw;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.35);}
+.finale .mascot{width:110px;margin:0 auto 8px;}
+.finale .big{font-family:var(--serif);font-size:1.6rem;color:var(--red);letter-spacing:.16em;font-weight:700;}
+.finale .sub2{font-size:.82rem;color:#5A5142;line-height:2.1;margin-top:.8rem;letter-spacing:.03em;}
+.finale .refs{font-size:.62rem;color:var(--muted);line-height:1.9;margin-top:1.2rem;border-top:1px dashed #C9B88F;padding-top:.8rem;}
+/* 提示 toast */
+#toast{
+  position:fixed;top:64px;left:50%;transform:translateX(-50%) translateY(-12px);
+  z-index:1200;background:var(--gold);color:#FFFDF8;font-size:.82rem;font-weight:700;
+  letter-spacing:.1em;padding:.55rem 1.4rem;border-radius:24px;
+  opacity:0;pointer-events:none;transition:.35s;box-shadow:0 4px 14px rgba(0,0,0,.2);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+/* 香煙動畫 */
+.smoke{fill:none;stroke:rgba(140,127,107,.55);stroke-width:2.5;stroke-linecap:round;animation:smokeUp 2.6s ease-in-out infinite;}
+.smoke.s2{animation-delay:1.2s;}
+@keyframes smokeUp{0%{opacity:0;transform:translateY(6px);}40%{opacity:1;}100%{opacity:0;transform:translateY(-8px);}}
+/* Leaflet 彈窗配色 */
+.leaflet-popup-content-wrapper{border-radius:14px;}
+.tinhau-popup .leaflet-popup-content{margin:10px 12px;}
+</style>
+        <style>
+/* ================= 左欄篩選器 ================= */
+#filterToggle{
+  position:fixed;top:58px;left:10px;z-index:880;
+  display:none;align-items:center;gap:6px;
+  background:var(--card);border:2px solid var(--gold);border-radius:24px;
+  padding:7px 14px;font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-size:.78rem;font-weight:700;color:var(--ink);letter-spacing:.08em;
+  box-shadow:0 3px 10px rgba(58,50,38,.18);cursor:pointer;
+}
+#filterToggle:hover{background:#FFF6E4;}
+#sidebar{
+  position:fixed;top:52px;left:0;bottom:0;width:300px;z-index:890;
+  background:var(--card);border-right:2px solid var(--gold);
+  box-shadow:4px 0 18px rgba(58,50,38,.12);
+  font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  color:var(--ink);
+  transform:translateX(-105%);transition:transform .28s ease;
+  overflow-y:auto;
+}
+body.sb-open #sidebar{transform:translateX(0);}
+.sb-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px 10px;border-bottom:1px dashed #D9C79E;
+}
+.sb-head .t{font-family:var(--serif);font-weight:700;font-size:.95rem;color:var(--red);letter-spacing:.16em;}
+.sb-head .x{background:none;border:none;font-size:1.15rem;color:var(--muted);cursor:pointer;line-height:1;padding:2px 6px;border-radius:8px;}
+.sb-head .x:hover{background:#F3E7CB;color:var(--ink);}
+.sb-count{
+  padding:10px 14px;font-size:.8rem;font-weight:700;color:var(--ink);
+  background:#F7F0E3;border-bottom:1px dashed #D9C79E;
+  position:sticky;top:0;z-index:2;
+}
+.sb-count b{color:var(--red);font-size:.95rem;}
+.sb-count .tot{color:var(--muted);font-weight:400;font-size:.72rem;}
+.sb-actions{display:flex;gap:8px;padding:10px 14px 4px;}
+.sb-actions button{
+  flex:1;font-size:.74rem;font-weight:700;letter-spacing:.1em;
+  padding:7px 0;border-radius:16px;cursor:pointer;border:1.5px solid #D9C79E;
+  background:#F7F0E3;color:var(--ink);
+}
+.sb-actions button:hover{border-color:var(--gold);background:#FFF6E4;}
+.sb-actions button.primary{background:linear-gradient(180deg,var(--gold),var(--gold-dark));color:#FFFDF8;border-color:transparent;}
+.sb-hint{font-size:.62rem;color:var(--muted);padding:6px 14px 0;line-height:1.6;}
+.f-group{padding:10px 14px 4px;}
+.f-group h4{
+  font-size:.66rem;letter-spacing:.2em;color:var(--red);font-weight:700;
+  margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid #F0E4C8;
+}
+.f-item{
+  display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:8px;
+  font-size:.76rem;line-height:1.5;cursor:pointer;user-select:none;
+}
+.f-item:hover{background:#F7F0E3;}
+.f-item input{accent-color:var(--red);width:15px;height:15px;flex-shrink:0;cursor:pointer;}
+.f-item .f-name{flex:1;}
+.f-item .f-cnt{
+  font-size:.62rem;color:var(--muted);background:#F3E7CB;border-radius:10px;
+  padding:1px 8px;flex-shrink:0;
+}
+/* Tablet：覆蓋式抽屜 */
+@media(max-width:1024px){
+  #sidebar{width:min(320px,85vw);}
+}
+/* Mobile：底部抽屜 */
+@media(max-width:640px){
+  #filterToggle{top:auto;bottom:14px;}
+  #sidebar{
+    top:auto;bottom:0;left:0;right:0;width:100%;
+    max-height:68vh;border-radius:18px 18px 0 0;
+    border-right:none;border-top:2px solid var(--gold);
+    transform:translateY(105%);
+  }
+  body.sb-open #sidebar{transform:translateY(0);}
+  .sb-head .x{font-size:1.3rem;}
+}
+/* Desktop：推開地圖 */
+@media(min-width:1025px){
+  body.sb-open #map{
+    margin-left:300px;width:calc(100% - 300px) !important;
+  }
+  body.sb-open #filterToggle{left:312px;}
+}
+</style>
+<title>天后廟大冒險 · 香港天后廟地圖</title>
+    </head>
+    <body>
+        <div id="map">
+        </div>
+
+<!-- ============ 遊戲外殼 ============ -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="mini-fu">符</div>
+  <div class="logo">天后廟大冒險</div>
+  <div class="bar-wrap"><div class="bar" id="fuBar"></div></div>
+  <div class="fu-count" id="fuCount">平安符 0/38</div>
+</div>
+
+<div class="screen active" id="scr-title">
+  <div class="title-inner">
+    <svg class="mascot" viewBox="0 0 120 130">
+      <path class="smoke" d="M52,30 C46,22 56,16 50,8"/>
+      <path class="smoke s2" d="M68,30 C74,22 64,16 70,8"/>
+      <rect x="26" y="58" width="68" height="46" rx="20" fill="#C73E2E"/>
+      <ellipse cx="60" cy="60" rx="34" ry="10" fill="#8F2A1F"/>
+      <ellipse cx="60" cy="60" rx="24" ry="6" fill="#5A1A12"/>
+      <path d="M26,66 C14,60 14,48 24,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <path d="M94,66 C106,60 106,48 96,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <rect x="34" y="100" width="10" height="10" rx="4" fill="#8F2A1F"/>
+      <rect x="76" y="100" width="10" height="10" rx="4" fill="#8F2A1F"/>
+      <rect x="55" y="102" width="10" height="8" rx="4" fill="#8F2A1F"/>
+      <circle cx="48" cy="80" r="3.2" fill="#3A3226"/>
+      <circle cx="72" cy="80" r="3.2" fill="#3A3226"/>
+      <path d="M52,86 Q60,96 68,86" fill="none" stroke="#3A3226" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <h1>天后廟大冒險</h1>
+    <div class="sub">香港已評級天后廟地圖<br>跟住小紅香爐去巡廟 · 收齊平安符</div>
+    <button class="btn-main" id="btnStart">開 始 冒 險</button>
+    <details class="about-card">
+      <summary>📖 「天后」與香港</summary>
+      <div class="about-body">
+        <p><b>🌊 天后係邊個？</b><br>天后又稱<b>媽祖</b>，相傳是宋代福建女子<b>林默娘</b>，生前多次在風浪中救人，後世尊她為「海上守護神」——華南沿海漁民最敬奉的神明。</p>
+        <p><b>🐟 香港同天后的淵源</b><br>香港未開埠前已是漁港，水上人出海前都會到天后廟上香求平安。天后信仰陪伴香港「倚海而生」幾百年，全港各區都有天后廟。</p>
+        <p><b>🎉 天后誕</b><br>農曆三月廿三是天后誕，花炮會景、巡遊、神功戲等賀誕活動已列入<b>香港非物質文化遺產</b>。</p>
+        <p><b>📜 最老一間</b><br>西貢<b>佛堂門天后古廟</b>（俗稱「大廟」）建於南宋，有逾 700 年歷史——這 38 間已評級天后廟入面都有佢，記得搵下！</p>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div class="screen" id="scr-dialog">
+  <div class="dialog-wrap">
+    <div class="bubble-area" id="bubbleArea"></div>
+    <div class="dialog-btns">
+      <button class="btn-main" id="btnNext" style="padding:.7rem 2.2rem;font-size:.9rem;">下 一 個</button>
+      <button class="btn-main" id="btnGo" style="display:none;padding:.7rem 2.2rem;font-size:.9rem;">出 發 去 地 圖</button>
+    </div>
+  </div>
+</div>
+
+<div class="finale-mask" id="finaleMask">
+  <div class="finale">
+    <svg class="mascot" viewBox="0 0 120 130">
+      <path class="smoke" d="M52,30 C46,22 56,16 50,8"/>
+      <path class="smoke s2" d="M68,30 C74,22 64,16 70,8"/>
+      <rect x="26" y="58" width="68" height="46" rx="20" fill="#C73E2E"/>
+      <ellipse cx="60" cy="60" rx="34" ry="10" fill="#8F2A1F"/>
+      <ellipse cx="60" cy="60" rx="24" ry="6" fill="#5A1A12"/>
+      <path d="M26,66 C14,60 14,48 24,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <path d="M94,66 C106,60 106,48 96,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <rect x="34" y="100" width="10" height="10" rx="4" fill="#8F2A1F"/>
+      <rect x="76" y="100" width="10" height="10" rx="4" fill="#8F2A1F"/>
+      <rect x="55" y="102" width="10" height="8" rx="4" fill="#8F2A1F"/>
+      <circle cx="48" cy="80" r="3.2" fill="#3A3226"/>
+      <circle cx="72" cy="80" r="3.2" fill="#3A3226"/>
+      <path d="M52,86 Q60,96 68,86" fill="none" stroke="#3A3226" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div class="big">平安符集齊了！</div>
+    <div class="sub2">小紅香爐：「好叻呀你！不過香港仲有好多天后廟等你探索——<br>記得返去地圖撳開其他顏色嘅點呀！<br>農曆三月廿三是<b>天后誕</b>，去最近的天后廟聽鑼鼓、看花炮呀！」</div>
+    <div class="refs">資料來源：古物古蹟辦事處（AMO）· 本專案 Excel「天后廟列表」<br>製作：ycyuenching-tech</div>
+    <button class="btn-main" id="btnAgain" style="margin-top:18px;padding:.6rem 1.8rem;font-size:.85rem;">再 巡 一 次</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<!-- ============ 左欄篩選器 ============ -->
+<button id="filterToggle">☰ 篩選</button>
+<aside id="sidebar" aria-label="篩選器">
+  <div class="sb-head">
+    <div class="t">篩 選 器</div>
+    <button class="x" id="sbClose" aria-label="關閉">✕</button>
+  </div>
+  <div class="sb-count">目前顯示記錄：<b id="visCount">--</b> / <span id="visTotal">--</span> <span class="tot">間廟宇</span></div>
+  <div class="sb-actions">
+    <button class="primary" id="btnSelAll">全 選</button>
+    <button id="btnClear">清 除</button>
+  </div>
+  <div class="sb-hint">任一條件符合就會顯示；勾得越多，顯示越多廟宇。<br>取消全部選項＝不顯示任何廟宇。</div>
+  <div class="f-group">
+    <h4>區　域</h4>
+    <div id="fRegion"></div>
+  </div>
+  <div class="f-group">
+    <h4>評　級</h4>
+    <div id="fGrade"></div>
+  </div>
+  <div class="f-group">
+    <h4>祭祀的神祇</h4>
+    <div id="fDeity"></div>
+  </div>
+</aside>
+
+<!-- ============ 評級圖例 ============ -->
+<div id="legend">
+  <div class="lg-title">圖 例 · 評 級</div>
+  <div class="lg-row"><span class="dot" style="background:rgb(255,0,11);"></span>一級歷史建築</div>
+  <div class="lg-row"><span class="dot" style="background:rgb(63,230,216);"></span>二級歷史建築</div>
+  <div class="lg-row"><span class="dot" style="background:rgb(232,154,76);"></span>三級歷史建築</div>
+  <div class="lg-row"><span class="dot" style="background:rgb(209,104,178);"></span>法定古蹟</div>
+  <div class="lg-credit">製作 · <a href="https://github.com/ycyuenching-tech" target="_blank">ycyuenching-tech</a></div>
+</div>
+<style>
+#legend{
+  position:fixed;right:14px;bottom:14px;z-index:850;
+  background:rgba(255,253,248,.95);border:2px solid var(--gold);
+  border-radius:14px;padding:12px 16px;
+  box-shadow:0 4px 14px rgba(58,50,38,.18);
+  font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+#legend .lg-title{font-size:.66rem;letter-spacing:.24em;color:#C73E2E;font-weight:700;margin-bottom:8px;}
+#legend .lg-row{display:flex;align-items:center;gap:8px;font-size:.74rem;color:#3A3226;line-height:2;}
+#legend .dot{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(35,35,35,.85);flex-shrink:0;}
+#legend .lg-credit{font-size:.58rem;color:#8C7F6B;margin-top:6px;padding-top:5px;border-top:1px dashed #D9C79E;line-height:1.4;}
+#legend .lg-credit a{color:#8C7F6B;text-decoration:none;}
+#legend .lg-credit a:hover{color:#C73E2E;text-decoration:underline;}
+@media(max-width:560px){ #legend{right:8px;bottom:8px;padding:8px 12px;} #legend .lg-row{font-size:.66rem;line-height:1.9;} }
+#map{background:#A7CFD4;}
+/* ===== 圖片燈箱 ===== */
+.leaflet-popup-content img{cursor:zoom-in;transition:transform .15s;}
+.leaflet-popup-content img:hover{transform:scale(1.025);}
+#lightbox{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;}
+#lightbox.on{display:flex;}
+#lightbox .lb-backdrop{position:absolute;inset:0;background:rgba(18,13,7,.9);cursor:zoom-out;}
+#lightbox .lb-img{position:relative;z-index:1;max-width:92vw;max-height:86vh;border-radius:12px;box-shadow:0 10px 44px rgba(0,0,0,.65);}
+#lightbox .lb-close{position:absolute;top:14px;right:16px;z-index:2;background:rgba(255,253,248,.94);color:#3A3226;border:2px solid #D9A441;border-radius:999px;padding:8px 16px;font-size:.82rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+#lightbox .lb-close:hover{background:#FFF6E4;color:#C73E2E;}
+@media(max-width:560px){ #lightbox .lb-close{top:10px;right:10px;padding:6px 12px;font-size:.76rem;} }
+</style>
+<style>
+.q-opt{
+  font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  text-align:left;font-size:.74rem;line-height:1.6;letter-spacing:.02em;
+  background:#F7F0E3;color:#3A3226;border:1.5px solid #D9C79E;border-radius:10px;
+  padding:7px 10px;cursor:pointer;transition:.15s;
+}
+.q-opt:hover{border-color:#D9A441;background:#FFF6E4;}
+.q-opt.correct{background:#E7F1E2;border-color:#4E8C4A;color:#2E5C2B;font-weight:700;}
+.q-opt.wrong{background:#F6E3E0;border-color:#A85850;color:#7A3A30;text-decoration:line-through;}
+.q-fb.good{color:#4E8C4A;font-weight:700;}
+.q-fb.bad{color:#A85850;}
+</style>
+
+
+
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/___1.js"></script>
+        <script src="temples.js"></script>
+        <script>
+        var map = L.map('map', {
+            zoomControl:false, scrollWheelZoom:false, doubleClickZoom:false,
+            touchZoom:false, boxZoom:false, keyboard:false,
+            maxZoom:28, minZoom:1, zoomSnap:0.25, zoomDelta:0.25
+        }).setView([22.35, 114.13], 11);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a> &middot; <a href="https://github.com/ycyuenching-tech" target="_blank">製作：ycyuenching-tech</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        // modify popup if contains media
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        // If already loaded (cache), update immediately
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    // Aggiorna il popup quando il video carica i metadati
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+                var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_OPM100_2025_0');
+        map.getPane('pane_OPM100_2025_0').style.zIndex = 400;
+        var img_OPM100_2025_0 = 'data/OPM100_2025_0.png';
+        var img_bounds_OPM100_2025_0 = [[22.076205181083964,113.75167100210537],[22.624727555473488,114.51155829843452]];
+        var layer_OPM100_2025_0 = new L.imageOverlay(img_OPM100_2025_0,
+                                              img_bounds_OPM100_2025_0,
+                                              {pane: 'pane_OPM100_2025_0'});
+        bounds_group.addLayer(layer_OPM100_2025_0);
+        map.addLayer(layer_OPM100_2025_0);
+                /* ===== 自訂摘要彈窗：名字→照片_全景→區域→地址→評級→神祇→創建背景→選址＋建築格局/工藝新分頁連結 ===== */
+        function escH(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+        function imgPath(v){return 'images/' + String(v).replace(/[\\/:]/g, '_').trim();}
+        function bulletsH(s){
+          var lines = String(s==null?'':s).split('\n').map(function(x){return x.trim();}).filter(Boolean);
+          return lines.map(function(x){
+            return '<div style="position:relative;padding-left:1.05rem;margin-bottom:3px;line-height:1.8;">' +
+                   '<span style="position:absolute;left:0;color:#D9A441;font-weight:700;">→</span>' +
+                   escH(x.replace(/^→\s*/,'')) + '</div>';
+          }).join('');
+        }
+        function panoImg(v){
+          if(v == null) return '';
+          var s = String(v).trim();
+          if(s === '' || s.toUpperCase() === 'N/A') return '';
+          return '<div style="position:relative;margin-bottom:10px;">' +
+                 '<img src="' + imgPath(s) + '" style="width:100%;border-radius:8px;display:block;box-shadow:0 2px 6px rgba(0,0,0,.25);">' +
+                 '<span style="position:absolute;right:8px;bottom:8px;background:rgba(255,253,248,.88);font-size:.62rem;padding:2px 9px;border-radius:999px;color:#3A3226;pointer-events:none;">🔍 點擊放大</span>' +
+                 '</div>';
+        }
+        /* 對應 temples.js：多層配對——ID → 修剪名字 → 歸一化名字（NFKC＋去所有空白）→ 互相包含，
+           應付導出資料中不可見的空格／換行／全形差異 */
+        function normName(s){
+          return String(s == null ? '' : s).normalize('NFKC').replace(/\s+/g, '');
+        }
+        function templeRec(p){
+          var tid = p['ID'] != null ? String(p['ID']).trim() : '';
+          var t = tid !== '' ? TEMPLES.find(function(x){ return String(x.id) === tid; }) : null;
+          if(!t){
+            var nm = String(p['廟宇名字'] == null ? '' : p['廟宇名字']).trim();
+            t = TEMPLES.find(function(x){ return x.name === nm; });
+          }
+          if(!t){
+            var nn = normName(p['廟宇名字']);
+            t = TEMPLES.find(function(x){ return normName(x.name) === nn; });
+          }
+          if(!t && nn && nn.length > 1){
+            t = TEMPLES.find(function(x){ return normName(x.name).indexOf(nn) !== -1 || nn.indexOf(normName(x.name)) !== -1; });
+          }
+          return { id: t ? String(t.id) : tid, rec: t };
+        }
+        function pop____1(feature, layer) {
+            var p = feature.properties;
+            var T_ = templeRec(p);
+            var tid = T_.id;
+            var gods = String(p['祭祀的神祇'] == null ? '' : p['祭祀的神祇']).replace(/→/g,'').replace(/\n/g,'、').replace(/、\s*、+/g,'、').trim();
+            var html = '' +
+              '<div style="font-family:\'PingFang HK\',\'Microsoft JhengHei\',sans-serif;min-width:240px;max-width:340px;background:#F7F0E3;border-radius:12px;padding:14px;color:#3A3226;">' +
+                '<h3 style="margin:0 0 10px;font-size:1.05rem;letter-spacing:.05em;border-left:4px solid #C73E2E;padding-left:8px;">' + escH(p['廟宇名字']) + '</h3>' +
+                panoImg(p['照片_全景_1']) +
+                '<table style="width:100%;font-size:.78rem;line-height:1.9;border-collapse:collapse;">' +
+                  '<tr><td style="color:#8C7F6B;width:64px;padding:2px 0;vertical-align:top;">區域</td><td>' + escH(p['區域']) + '</td></tr>' +
+                  '<tr><td style="color:#8C7F6B;vertical-align:top;">地址</td><td>' + escH(p['廟宇地址']) + '</td></tr>' +
+                  '<tr><td style="color:#8C7F6B;vertical-align:top;">評級</td><td><b style="color:#C73E2E;">' + escH(p['評級']) + '</b>' + (p['評級年份'] ? '（' + escH(p['評級年份']) + '）' : '') + '</td></tr>' +
+                  '<tr><td style="color:#8C7F6B;vertical-align:top;">神祇</td><td>' + escH(gods) + '</td></tr>' +
+                '</table>' +
+                '<div style="margin-top:10px;font-size:.78rem;line-height:1.8;">' +
+                  '<b style="color:#C73E2E;letter-spacing:.15em;">創建背景</b>' + bulletsH(p['創建背景']) +
+                '</div>' +
+                '<div style="margin-top:10px;font-size:.78rem;line-height:1.8;">' +
+                  '<b style="color:#C73E2E;letter-spacing:.15em;">選　址</b>' + bulletsH(p['選址']) +
+                '</div>' +
+                '<div style="display:flex;gap:8px;margin-top:12px;">' +
+                  '<a href="detail.html?id=' + encodeURIComponent(tid) + '&tab=layout" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#C73E2E;color:#F7F0E3;font-size:.75rem;font-weight:700;letter-spacing:.1em;padding:8px 6px;border-radius:18px;">建築格局 ›</a>' +
+                  '<a href="detail.html?id=' + encodeURIComponent(tid) + '&tab=craft" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#8F2A1F;color:#F7F0E3;font-size:.75rem;font-weight:700;letter-spacing:.1em;padding:8px 6px;border-radius:18px;">工　藝 ›</a>' +
+                  '<a href="detail.html?id=' + encodeURIComponent(tid) + '&tab=src" target="_blank" style="flex:1;text-align:center;text-decoration:none;background:#3A6B5E;color:#F7F0E3;font-size:.75rem;font-weight:700;letter-spacing:.1em;padding:8px 6px;border-radius:18px;">資料來源 ›</a>' +
+                '</div>' +
+                '<div class="quiz-block" style="margin-top:12px;background:#FFFDF8;border:1.5px dashed #D9A441;border-radius:12px;padding:10px 12px;">' +
+                  '<div style="font-size:.6rem;letter-spacing:.24em;color:#C73E2E;font-weight:700;">小 挑 戰</div>' +
+                  '<div class="q-text" style="font-size:.76rem;line-height:1.8;margin-top:4px;color:#3A3226;"></div>' +
+                  '<div class="q-opts" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div>' +
+                  '<div class="q-fb" style="font-size:.72rem;margin-top:6px;letter-spacing:.04em;"></div>' +
+                '</div>' +
+              '</div>';
+            layer.bindPopup(html, { maxHeight: 420, maxWidth: 360, className: 'tinhau-popup', autoPan: false });
+            layer.on('popupopen', function(e){
+              var t = T_.rec || TEMPLES.find(function(x){ return String(x.id) === String(tid); });
+              wireQuiz(e.popup, tid, t);   /* 無資料也照呼叫：顯示診斷提示而非空白 */
+              /* 注意：popup.update() 會把內容重設回模板（_updateContent），會抹掉小挑戰；
+                 所以這裡只重算高度與位置（_updateLayout + _adjustPan），避免頂部被擋 */
+              function relayout(){
+                if(!e.popup._map) return;
+                /* 按目前視口動態收窄上限，手機上不會超出畫面 */
+                e.popup.options.maxWidth = Math.min(360, Math.round(window.innerWidth - 44));
+                e.popup.options.maxHeight = Math.min(420, Math.round(window.innerHeight - 140));
+                e.popup._updateLayout();
+                /* autoPan 已關閉：地圖不再自行平移（避免與 maxBounds 鉗制拉鋸動畫），
+                   彈窗位置完全交由下一幀的 nudge() 負責 */
+                requestAnimationFrame(nudge);
+              }
+              /* 地圖鎖定在底圖邊緣時無法再平移：若彈窗超出畫面（上下左右），
+                 直接把彈窗錨點反方向移回，令整個彈窗完整落在畫面內 */
+              function nudge(){
+                if(!e.popup._map) return;
+                var TOP_SAFE = 60, SAFE = 10;
+                var r = e.popup._container.getBoundingClientRect();
+                var cp = map.latLngToContainerPoint(e.popup._latlng);
+                var dy = 0, dx = 0;
+                if(TOP_SAFE - r.top > 0){
+                  dy = Math.min(TOP_SAFE - r.top, Math.max(window.innerHeight - SAFE - r.bottom, 0));
+                }
+                if(r.right > window.innerWidth - SAFE){
+                  dx = -(r.right - (window.innerWidth - SAFE));
+                }else if(r.left < 0){
+                  dx = -r.left;
+                }
+                if(dy || dx){
+                  cp.y += dy;
+                  cp.x += dx;
+                  e.popup._latlng = map.containerPointToLatLng(cp);  /* 直接改 _latlng，不經 setLatLng 以免重設內容 */
+                  e.popup._updatePosition();
+                }
+              }
+              var im = e.popup._contentNode.querySelector('img');
+              if(im && !im.complete) im.addEventListener('load', relayout);
+              /* 內容從頭開始顯示（先看到廟名同照片）——只在彈窗打開時做一次，
+                 之後 relayout（例如懸停展開來源區）不可重置滾動，否則會把內容推回頂部 */
+              e.popup._contentNode.scrollTop = 0;
+              relayout();
+            });
+        }
+
+
+        /* 點的大小：桌面 6px 半徑，手機 8px；另加透明熱區方便點中 */
+        var R_VIS = window.innerWidth < 640 ? 8 : 6;
+        var R_HIT = 16;
+        function style____1_0(feature) {
+            switch(String(feature.properties['評級'])) {
+                case '一級歷史建築':
+                    return {
+                pane: 'pane____1',
+                radius: R_VIS,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,0,11,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '二級歷史建築':
+                    return {
+                pane: 'pane____1',
+                radius: R_VIS,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(63,230,216,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '三級歷史建築':
+                    return {
+                pane: 'pane____1',
+                radius: R_VIS,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(232,154,76,1.0)',
+                interactive: true,
+            }
+                    break;
+                case '法定古蹟':
+                    return {
+                pane: 'pane____1',
+                radius: R_VIS,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(209,104,178,1.0)',
+                interactive: true,
+            }
+                    break;
+                default:
+                    return {
+                pane: 'pane____1',
+                radius: R_VIS,
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(136,127,219,1.0)',
+                interactive: true,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane____1');
+        map.getPane('pane____1').style.zIndex = 401;
+        map.getPane('pane____1').style['mix-blend-mode'] = 'normal';
+        var layer____1 = new L.geoJson(json____1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json____1',
+            layerName: 'layer____1',
+            pane: 'pane____1',
+            onEachFeature: pop____1,
+            pointToLayer: function (feature, latlng) {
+                var context = {
+                    feature: feature,
+                    variables: {}
+                };
+                return L.circleMarker(latlng, style____1_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer____1);
+        map.addLayer(layer____1);
+        /* 放大可點擊範圍：每個點配一個透明較大圓形熱區（外觀不變），點中即開彈窗 */
+        var hitGroup = L.featureGroup();
+        layer____1.getLayers().forEach(function(m){
+          var hit = L.circleMarker(m.getLatLng(), {
+            pane: 'pane____1', radius: R_HIT,
+            stroke: false, fill: true, fillOpacity: 0,
+            interactive: true
+          });
+          m._hit = hit;
+          hit._target = m;
+          hit.on('click', function(){ m.openPopup(); });
+          hit.on('mouseover', function(){ m.setStyle({weight: 3, radius: R_VIS + 1}); });
+          hit.on('mouseout',  function(){ m.setStyle({weight: 1, radius: R_VIS}); });
+          hitGroup.addLayer(hit);
+        });
+/* ===== 地圖鎖定：剛好鋪滿畫面（無白邊）、不可縮放、不可拖出底圖 ===== */
+        var imgB = L.latLngBounds(img_bounds_OPM100_2025_0);
+        function lockMap(){
+          /* 先解除上一次的鎖定，否則 min/max zoom 會卡住 setZoom */
+          map.setMinZoom(1); map.setMaxZoom(28); map.setMaxBounds(null);
+          var z = map.getBoundsZoom(imgB);
+          var cover = z;
+          /* 無動畫逐步放大，直到底圖完整覆蓋視口（豎屏亦適用） */
+          for(var zz = z; zz <= 28; zz += 0.25){
+            map.setZoom(zz, {animate:false});
+            cover = zz;
+            if(imgB.contains(map.getBounds())) break;
+          }
+          map.setZoom(cover, {animate:false});
+          map.setMinZoom(cover);
+          map.setMaxZoom(cover);
+          map.setMaxBounds(imgB);
+        }
+        lockMap();
+        window.addEventListener('resize', function(){
+          map.setMinZoom(1); map.setMaxZoom(28); map.setMaxBounds(null);
+          lockMap();
+        });
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+
+/* ================= 遊戲外殼邏輯 ================= */
+var PRAISE = ['好聰明！','真棒！','好專心！','厲害呀！'];
+var visited = new Set();
+var TOTAL = TEMPLES.length;
+var GOAL = 8;   /* 集齊 8 張平安符即畢業，其餘鼓勵繼續探索 */
+document.getElementById('fuCount').textContent = '平安符 0/' + GOAL;
+function updateHUD(){
+  var n = Math.min(visited.size, GOAL);
+  var label = '平安符 ' + n + '/' + GOAL;
+  if(visited.size > GOAL) label += ' · 已參觀 ' + visited.size + ' 間';
+  document.getElementById('fuCount').textContent = label;
+  document.getElementById('fuBar').style.width = (n/GOAL*100) + '%';
+}
+/* 小挑戰：答案藏喺本廟資料同圖文詳頁度 */
+function wireQuiz(popup, tid, t){
+  var node = popup._contentNode;
+  var qz = node.querySelector('.quiz-block');
+  if(!qz) return;
+  var qText = qz.querySelector('.q-text');
+  var optsEl = qz.querySelector('.q-opts');
+  var fb = qz.querySelector('.q-fb');
+  if(!t || !t.q){
+    /* 不再靜默空白：提示使用者 temples.js 版本或配對狀態，方便診斷 */
+    qText.textContent = '⚠️ 暫時載入不到此廟的題目';
+    fb.textContent = t ? '（此廟在 temples.js 沒有題目欄位——請用最新版 temples.js 覆蓋）'
+                       : '（未能配對 temples.js 資料——請確認 temples.js 為最新版本並放在同資料夾）';
+    fb.className = 'q-fb bad';
+    optsEl.innerHTML = '';
+    return;
+  }
+  qText.textContent = t.q;
+  function renderDone(){
+    optsEl.innerHTML = '';
+    t.opts.forEach(function(o,k){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'q-opt' + (k === t.a ? ' correct' : '');
+      b.disabled = true;
+      b.textContent = '①②③'[k] + ' ' + o;
+      optsEl.appendChild(b);
+    });
+    fb.textContent = '平安符已收入袋 ✓';
+    fb.className = 'q-fb good';
+  }
+  if(visited.has(String(tid))){ renderDone(); return; }
+  fb.textContent = '答案就藏喺呢間廟嘅資料入面，睇清楚先答呀！';
+  fb.className = 'q-fb';
+  optsEl.innerHTML = '';
+  t.opts.forEach(function(o,k){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'q-opt';
+    b.textContent = '①②③'[k] + ' ' + o;
+    b.addEventListener('click', function(){
+      if(k === t.a){
+        b.classList.add('correct');
+        optsEl.querySelectorAll('button').forEach(function(x){ x.disabled = true; });
+        fb.textContent = '答對了！';
+        fb.className = 'q-fb good';
+        visitTemple(tid);
+      }else{
+        b.classList.add('wrong');
+        b.disabled = true;
+        fb.textContent = '再想一想啦～';
+        fb.className = 'q-fb bad';
+      }
+    });
+    optsEl.appendChild(b);
+  });
+}
+function toastMsg(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function(){ t.classList.remove('show'); }, 1800);
+}
+function visitTemple(id){
+  if(!id || visited.has(String(id))) return;
+  visited.add(String(id));
+  /* 保存平安符進度，重載／返回地圖後不會清零 */
+  try{ localStorage.setItem('tinhau_visited', JSON.stringify(Array.from(visited))); }catch(e){}
+  updateHUD();
+  if(visited.size <= GOAL){
+    toastMsg(PRAISE[Math.floor(Math.random()*PRAISE.length)] + ' 平安符 ' + visited.size + '/' + GOAL);
+    if(visited.size === GOAL){
+      setTimeout(function(){ document.getElementById('finaleMask').classList.add('open'); }, 900);
+    }
+  }else{
+    toastMsg('多謝你繼續探索！你已經參觀咗 ' + visited.size + ' 間天后廟');
+  }
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){ s.classList.remove('active'); });
+  if(id) document.getElementById(id).classList.add('active');
+}
+/* 對話 */
+var dialogues = [
+  {who:'guide', text:'喂……醒醒呀！你喺我身上打盹，就快瞌足一個鐘啦！'},
+  {who:'me',    text:'咦……香爐識講嘢？我啱啱……係咪喺天后廟打盹呀？'},
+  {who:'guide', text:'我是「<b>紅香爐</b>」！相傳百多年前，我從海上漂到銅鑼灣岸邊，村民覺得這是天后娘娘顯靈，於是建廟把我安奉——銅鑼灣的舊名「紅香爐」，就是因我而來。'},
+  {who:'guide', text:'全香港有 <b>' + TOTAL + ' 間</b>已評級的天后廟。你唔使走勻晒——答啱 <b>' + GOAL + ' 間</b>廟嘅<b>小挑戰</b>，就可以收齊平安符！'},
+  {who:'guide', text:'每間廟嘅彈窗都有一條<b>小挑戰</b>，答案就藏喺資料同圖文詳頁入面——答啱收一張<b>平安符</b>，答錯唔緊要，睇清楚再答過！'},
+  {who:'me',    text:'好，出發！'}
+];
+var guideAva = '<svg viewBox="0 0 120 130"><rect x="26" y="58" width="68" height="46" rx="20" fill="#C73E2E"/><ellipse cx="60" cy="60" rx="34" ry="10" fill="#8F2A1F"/><path d="M26,66 C14,60 14,48 24,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/><path d="M94,66 C106,60 106,48 96,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/><circle cx="48" cy="80" r="3.2" fill="#3A3226"/><circle cx="72" cy="80" r="3.2" fill="#3A3226"/><path d="M54,88 Q60,93 66,88" fill="none" stroke="#3A3226" stroke-width="2.4" stroke-linecap="round"/></svg>';
+var meAva = '<div style="font-size:24px;">🧑‍🎓</div>';
+var dIdx = 0;
+function pushBubble(){
+  if(dIdx >= dialogues.length) return;
+  var d = dialogues[dIdx];
+  var row = document.createElement('div');
+  row.className = 'bubble-row ' + (d.who === 'me' ? 'me' : 'guide');
+  row.innerHTML = '<div class="avatar">' + (d.who === 'me' ? meAva : guideAva) + '</div>' +
+                  '<div class="bubble">' + d.text + '</div>';
+  document.getElementById('bubbleArea').appendChild(row);
+  requestAnimationFrame(function(){ row.classList.add('show'); });
+  document.getElementById('bubbleArea').scrollTop = 999999;
+  dIdx++;
+  if(dIdx >= dialogues.length){
+    document.getElementById('btnNext').style.display = 'none';
+    document.getElementById('btnGo').style.display = 'inline-block';
+  }
+}
+document.getElementById('btnStart').addEventListener('click', function(){
+  showScreen('scr-dialog');
+  document.getElementById('hud').style.display = 'flex';
+});
+document.getElementById('btnNext').addEventListener('click', pushBubble);
+document.getElementById('btnGo').addEventListener('click', function(){
+  showScreen(null);
+  document.getElementById('filterToggle').style.display = 'inline-flex';
+  if(window.innerWidth >= 1025) setSidebar(true);
+});
+document.getElementById('btnAgain').addEventListener('click', function(){
+  document.getElementById('finaleMask').classList.remove('open');
+});
+
+/* ================= 篩選器邏輯（從屬性表動態建立） ================= */
+var FPROPS = json____1.features.map(function(f){ return f.properties; });
+var FTOTAL = FPROPS.length;
+function deityCat(v){
+  var t = String(v == null ? '' : v).replace(/→/g,'').replace(/天后(娘娘)?/g,'');
+  t = t.replace(/[主祀奉要供配同另設亦其他等廟內]/g,'');
+  t = t.replace(/[\s，。、；：,;:（）()0-9a-zA-Z和與及]/g,'');
+  return t.length >= 2 ? 'multi' : 'only';
+}
+var GRADE_ORDER = ['法定古蹟','一級歷史建築','二級歷史建築','三級歷史建築'];
+function uniqVals(key){
+  var seen = {};
+  FPROPS.forEach(function(p){ seen[String(p[key] == null ? '' : p[key])] = 1; });
+  return Object.keys(seen).filter(function(k){ return k !== ''; });
+}
+var REGION_VALS = uniqVals('區域').sort(function(a,b){ return a.localeCompare(b,'zh-Hant'); });
+var GRADE_VALS  = uniqVals('評級').sort(function(a,b){
+  var ia = GRADE_ORDER.indexOf(a), ib = GRADE_ORDER.indexOf(b);
+  return (ia < 0 ? 9 : ia) - (ib < 0 ? 9 : ib);
+});
+var DEITY_OPTS = [['only','只有天后'], ['multi','天后＋其他神祇']];
+function countBy(key, val){
+  return FPROPS.filter(function(p){ return String(p[key] == null ? '' : p[key]) === val; }).length;
+}
+var fstate = {
+  region: new Set(REGION_VALS),
+  grade:  new Set(GRADE_VALS),
+  deity:  new Set(DEITY_OPTS.map(function(d){ return d[0]; }))
+};
+var ALLVALS = { region: REGION_VALS, grade: GRADE_VALS, deity: DEITY_OPTS.map(function(d){ return d[0]; }) };
+function renderGroup(boxId, items, key){
+  var box = document.getElementById(boxId);
+  items.forEach(function(it){
+    var val = it[0], label = it[1], cnt = it[2];
+    var row = document.createElement('label');
+    row.className = 'f-item';
+    row.innerHTML = '<input type="checkbox" checked>' +
+                    '<span class="f-name"></span><span class="f-cnt">' + cnt + '</span>';
+    row.querySelector('.f-name').textContent = label;
+    var cb = row.querySelector('input');
+    cb.addEventListener('change', function(){
+      if(cb.checked) fstate[key].add(val); else fstate[key].delete(val);
+      applyFilter();
+    });
+    box.appendChild(row);
+  });
+}
+var regionItems = REGION_VALS.map(function(v){ return [v, v, countBy('區域', v)]; });
+var gradeItems  = GRADE_VALS.map(function(v){ return [v, v, countBy('評級', v)]; });
+var deityItems  = DEITY_OPTS.map(function(d){ return [d[0], d[1], FPROPS.filter(function(p){ return deityCat(p['祭祀的神祇']) === d[0]; }).length]; });
+renderGroup('fRegion', regionItems, 'region');
+renderGroup('fGrade',  gradeItems,  'grade');
+renderGroup('fDeity',  deityItems,  'deity');
+/* 任一類別有勾選的條件符合就顯示（OR）：勾選越多條件，地圖顯示越多廟宇 */
+function featPass(p){
+  return fstate.region.has(String(p['區域'] == null ? '' : p['區域'])) ||
+         fstate.grade.has(String(p['評級'] == null ? '' : p['評級'])) ||
+         fstate.deity.has(deityCat(p['祭祀的神祇']));
+}
+function applyFilter(){
+  /* Leaflet 核心 GeoJSON 沒有 setFilter，改為手動增刪 marker；
+     每次重新取得清單，確保篩選後地圖一定顯示符合的廟宇 */
+  var shown = [];
+  layer____1.getLayers().forEach(function(m){
+    var pass = featPass(m.feature.properties);
+    if(pass){
+      shown.push(m);
+      if(!map.hasLayer(m)) map.addLayer(m);
+      if(m._hit && !map.hasLayer(m._hit)) map.addLayer(m._hit);
+    }else{
+      if(map.hasLayer(m)) map.removeLayer(m);
+      if(m._hit && map.hasLayer(m._hit)) map.removeLayer(m._hit);
+    }
+  });
+  var n = shown.length;
+  document.getElementById('visCount').textContent = n;
+  document.getElementById('visTotal').textContent = FTOTAL;
+  map.closePopup();
+  if(n > 0){
+    /* 篩選結果自動移到畫面中央，確保看得到、點得到 */
+    var latSum = 0, lngSum = 0;
+    shown.forEach(function(m){ var ll = m.getLatLng(); latSum += ll.lat; lngSum += ll.lng; });
+    var c = L.latLng(latSum / n, lngSum / n);
+    if(imgB.contains(c)) map.panTo(c, {animate:true, duration:0.5});
+  }else{
+    toastMsg('沒有廟宇符合目前的篩選條件');
+  }
+  return n;
+}
+function setAllFilters(on){
+  Object.keys(fstate).forEach(function(k){
+    fstate[k].clear();
+    if(on) ALLVALS[k].forEach(function(v){ fstate[k].add(v); });
+  });
+  document.querySelectorAll('#sidebar input[type=checkbox]').forEach(function(cb){ cb.checked = on; });
+  applyFilter();
+}
+document.getElementById('btnSelAll').addEventListener('click', function(){ setAllFilters(true); });
+document.getElementById('btnClear').addEventListener('click', function(){ setAllFilters(false); });
+/* 開合 + 地圖重新鎖定 */
+function setSidebar(open){
+  document.body.classList.toggle('sb-open', open);
+  setTimeout(function(){
+    map.invalidateSize();
+    map.setMinZoom(1); map.setMaxZoom(28); map.setMaxBounds(null);
+    lockMap();
+  }, 300);
+}
+document.getElementById('filterToggle').addEventListener('click', function(){
+  setSidebar(!document.body.classList.contains('sb-open'));
+});
+document.getElementById('sbClose').addEventListener('click', function(){ setSidebar(false); });
+applyFilter();
+updateHUD();
+/* ===== 返回訪客：只有從詳頁點「回到地圖」先跳過開場（sessionStorage 記號或 ?back=1）；
+   平時打開 index.html 一律由標題頁開始（平安符進度仍然保留） ===== */
+(function(){
+  var isReturning = false;
+  try{
+    isReturning = new URLSearchParams(location.search).get('back') === '1' ||
+                  sessionStorage.getItem('tinhau_back') === '1';
+    sessionStorage.removeItem('tinhau_back');
+    var saved = JSON.parse(localStorage.getItem('tinhau_visited') || '[]');
+    if(Array.isArray(saved)) saved.forEach(function(v){ visited.add(String(v)); });
+  }catch(e){}
+  updateHUD();
+  if(isReturning){
+    showScreen(null);
+    document.getElementById('hud').style.display = 'flex';
+    document.getElementById('filterToggle').style.display = 'inline-flex';
+    if(window.innerWidth >= 1025) setSidebar(true);
+  }
+})();
+/* ===== 圖片燈箱：點擊彈窗照片放大查看，可關閉 ===== */
+(function(){
+  var lb = document.createElement('div');
+  lb.id = 'lightbox';
+  lb.innerHTML = '<div class="lb-backdrop"></div><img class="lb-img" alt="放大圖片">' +
+                 '<button class="lb-close" type="button">✕ 關閉</button>';
+  document.body.appendChild(lb);
+  var lbImg = lb.querySelector('.lb-img');
+  function lbOpen(src){ lbImg.src = src; lb.classList.add('on'); }
+  function lbClose(){ lb.classList.remove('on'); lbImg.removeAttribute('src'); }
+  lb.querySelector('.lb-close').addEventListener('click', lbClose);
+  lb.querySelector('.lb-backdrop').addEventListener('click', lbClose);
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') lbClose(); });
+  /* 事件代理：攔截彈窗內所有照片的點擊（capture 階段，避免被 Leaflet 事件干擾） */
+  document.addEventListener('click', function(ev){
+    if(!ev.target.closest) return;
+    var img = ev.target.closest('.leaflet-popup-content img');
+    if(img && img.tagName === 'IMG' && img.src){
+      ev.preventDefault(); ev.stopPropagation();
+      lbOpen(img.src);
+    }
+  }, true);
+})();
+        </script>
+    </body>
+</html>

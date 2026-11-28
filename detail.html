@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>天后廟大冒險 · 圖文詳頁</title>
+<style>
+:root{
+  --ink:#3A3226; --muted:#8C7F6B; --red:#C73E2E; --gold:#D9A441;
+  --paper:#F7F0E3; --teal:#C73E2E;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:var(--paper); color:var(--ink);
+  font-family:"PingFang HK","Microsoft JhengHei","Noto Sans TC",sans-serif;
+  min-height:100vh; padding:28px 18px 60px;
+}
+.wrap{max-width:880px;margin:0 auto;}
+.head{
+  background:linear-gradient(135deg,#C73E2E,#8F2A1F);border:2px solid #D9A441;
+  color:#F7F0E3;border-radius:16px;padding:1.6rem 1.8rem;
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+}
+.head h1{font-size:1.35rem;letter-spacing:.06em;font-weight:700;}
+.head .sub{font-size:.72rem;opacity:.9;letter-spacing:.1em;margin-top:.3rem;color:#F3D9A0;}
+.tabs{display:flex;gap:8px;flex-shrink:0;}
+.tabs a{
+  text-decoration:none;font-size:.8rem;letter-spacing:.08em;
+  padding:.55rem 1rem;border-radius:22px;font-weight:700;
+  background:rgba(247,240,227,.16);color:#F7F0E3;border:1px solid rgba(217,164,65,.6);
+  transition:.2s;
+}
+.tabs a.on{background:#F7F0E3;color:#8F2A1F;box-shadow:0 2px 0 rgba(217,164,65,.8);}
+.meta-bar{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;
+}
+.chip{
+  background:#fff;border-radius:10px;padding:.5rem .9rem;font-size:.74rem;
+  box-shadow:0 2px 8px rgba(58,50,38,.08);color:var(--ink);
+}
+.chip small{display:block;font-size:.58rem;color:var(--muted);letter-spacing:.14em;}
+.chip.grade{border:1.5px solid var(--red);}
+.chip.grade b{color:var(--red);}
+section.field{
+  background:#fff;border-radius:16px;padding:1.4rem 1.6rem;margin-top:16px;
+  box-shadow:0 3px 14px rgba(58,50,38,.08);
+}
+section.field h2{
+  font-size:.95rem;letter-spacing:.24em;color:var(--red);
+  display:flex;align-items:center;gap:.6rem;margin-bottom:.8rem;
+}
+section.field h2::after{content:'';flex:1;height:1px;background:rgba(199,62,46,.22);}
+.arrows{list-style:none;}
+.arrows li{
+  font-size:.9rem;line-height:2;color:#5A5142;letter-spacing:.03em;
+  padding-left:1.2rem;position:relative;margin-bottom:.35rem;
+}
+.arrows li::before{content:'→';position:absolute;left:0;color:var(--gold);font-weight:700;}
+.na{font-size:.82rem;color:#B0A289;padding:.3rem 0;}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:1rem;}
+.wall figure{margin:0;}
+.wall img{
+  width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;
+  background:#EFE6D5;box-shadow:0 2px 8px rgba(58,50,38,.12);
+}
+.wall .broken{
+  width:100%;aspect-ratio:4/3;border-radius:10px;
+  border:2px dashed #C9A08C;color:#A85850;font-size:.68rem;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:10px;line-height:1.7;word-break:break-all;
+}
+.wall figcaption{
+  font-size:.62rem;color:var(--muted);margin-top:5px;
+  word-break:break-all;line-height:1.6;
+}
+.foot{
+  margin-top:22px;font-size:.68rem;color:#B0A289;line-height:1.9;text-align:center;
+}
+.back{display:inline-block;margin-top:10px;font-size:.75rem;color:var(--teal);}
+/* 固定版「回到地圖」：唔使碌到頁尾都撳到 */
+.back-float{
+  position:fixed;top:14px;left:14px;z-index:60;
+  background:rgba(58,50,38,.82);color:#F7F0E3;text-decoration:none;
+  font-size:.78rem;font-weight:700;letter-spacing:.08em;
+  padding:.5rem 1.1rem;border-radius:20px;
+  box-shadow:0 2px 8px rgba(0,0,0,.3);
+}
+.back-float:hover{background:#C73E2E;}
+@media(max-width:560px){
+  .head{flex-direction:column;align-items:flex-start;}
+}
+</style>
+</head>
+<body>
+<a class="back-float" href="index.html" title="回到地圖（唔使重睇開場介紹）">← 回到地圖</a>
+<div class="wrap">
+  <div class="head">
+    <svg viewBox="0 0 120 130" style="width:56px;flex-shrink:0;">
+      <path d="M52,30 C46,22 56,16 50,8" fill="none" stroke="rgba(247,240,227,.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M68,30 C74,22 64,16 70,8" fill="none" stroke="rgba(247,240,227,.6)" stroke-width="2.5" stroke-linecap="round"/>
+      <rect x="26" y="58" width="68" height="46" rx="20" fill="#A8301F"/>
+      <ellipse cx="60" cy="60" rx="34" ry="10" fill="#7A1F12"/>
+      <path d="M26,66 C14,60 14,48 24,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <path d="M94,66 C106,60 106,48 96,46" fill="none" stroke="#D9A441" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="48" cy="80" r="3.2" fill="#F7F0E3"/>
+      <circle cx="72" cy="80" r="3.2" fill="#F7F0E3"/>
+      <path d="M52,86 Q60,96 68,86" fill="none" stroke="#F7F0E3" stroke-width="2.4" stroke-linecap="round"/>
+    </svg>
+    <div>
+      <h1 id="tName">載入中…</h1>
+      <div class="sub" id="tSub"></div>
+    </div>
+    <div class="tabs">
+      <a id="tabLayout" href="#">建築格局</a>
+      <a id="tabCraft" href="#">工　藝</a>
+      <a id="tabSrc" href="#">資料來源</a>
+    </div>
+  </div>
+
+  <div class="meta-bar">
+    <div class="chip grade"><small>評級</small><b id="tGrade"></b></div>
+    <div class="chip"><small>評級年份</small><span id="tYear"></span></div>
+    <div class="chip"><small>區域</small><span id="tRegion"></span></div>
+    <div class="chip"><small>地址</small><span id="tAddr"></span></div>
+  </div>
+
+  <section class="field">
+    <h2 id="secTitle">內容</h2>
+    <ul class="arrows" id="secText"></ul>
+    <div class="wall" id="photoWall"></div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script src="temples.js"></script>
+<script>
+const params = new URLSearchParams(location.search);
+const id = params.get('id') || '1';
+const tab = ['craft','src'].includes(params.get('tab')) ? params.get('tab') : 'layout';
+const t = TEMPLES.find(x=>x.id === id) || TEMPLES[0];
+
+const TAB_NAME = {layout:'建築格局', craft:'工藝', src:'資料來源'};
+document.title = t.name + ' · ' + (TAB_NAME[tab]||'');
+document.getElementById('tName').textContent = t.name;
+document.getElementById('tSub').textContent = 'TIN HAU TEMPLE DETAIL · ID ' + t.id;
+document.getElementById('tGrade').textContent = t.grade || '—';
+document.getElementById('tYear').textContent = t.year || '—';
+document.getElementById('tRegion').textContent = t.region || '—';
+document.getElementById('tAddr').textContent = t.addr || '—';
+
+const tabL = document.getElementById('tabLayout');
+const tabC = document.getElementById('tabCraft');
+const tabS = document.getElementById('tabSrc');
+tabL.href = 'detail.html?id='+t.id+'&tab=layout';
+tabC.href = 'detail.html?id='+t.id+'&tab=craft';
+tabS.href = 'detail.html?id='+t.id+'&tab=src';
+({layout:tabL, craft:tabC, src:tabS}[tab]).classList.add('on');
+
+/* 圖片來源檔名（由 temples.js 的照片路徑抽取檔名） */
+function srcFiles(paths){
+  const out = [];
+  (paths||[]).forEach(p=>{
+    String(p).split(';').forEach(f=>{
+      f = f.trim().replace(/^.*[\/\\]/,'');
+      if(f && f.toUpperCase()!=='N/A' && !out.includes(f)) out.push(f);
+    });
+  });
+  return out;
+}
+
+const el = document.getElementById('secText');
+const wall = document.getElementById('photoWall');
+
+if(tab === 'src'){
+  /* 資料來源分頁：Notes 備註 + 全部照片檔名 */
+  document.getElementById('secTitle').textContent = '資料來源（Notes）';
+  const notes = (t.notes||'').trim();
+  const lines = notes.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length || (lines.length===1 && lines[0].toUpperCase()==='N/A')){
+    el.innerHTML = '<div class="na">N/A · 此廟沒有備註</div>';
+  }else{
+    el.innerHTML = lines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join('');
+  }
+  const files = [...srcFiles(t.pano), ...srcFiles(t.layoutPhotos), ...srcFiles(t.craftPhotos)];
+  wall.style.display = 'block';
+  wall.innerHTML = files.length
+    ? '<div class="na" style="border:none;background:transparent;padding:4px 0 0;">🖼 圖片來源（' + files.length + ' 張）</div>' +
+      files.map(f=>'<div class="src-file">'+f+'</div>').join('')
+    : '<div class="na">N/A · 無照片記錄</div>';
+}else{
+  const isCraft = tab === 'craft';
+  document.getElementById('secTitle').textContent = isCraft ? '工　藝' : '建築格局';
+  const text = isCraft ? t.craft : t.layout;
+  const lines = (text||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!lines.length || (lines.length===1 && lines[0].toUpperCase()==='N/A')){
+    el.innerHTML = '<div class="na">N/A · 此廟暫無此類文字資料</div>';
+  }else{
+    el.innerHTML = lines.map(s=>'<li>'+s.replace(/^→\s*/,'')+'</li>').join('');
+  }
+
+  /* 照片牆 */
+  const phs = isCraft ? t.craftPhotos : t.layoutPhotos;
+  if(!phs || !phs.length || (phs.length===1 && phs[0]==='N/A')){
+    wall.innerHTML = '<div class="na">N/A · 此廟暫無此類照片（Excel 標示）</div>';
+    wall.style.display = 'block';
+  }else{
+    phs.forEach((p,i)=>{
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = encodeURI(p);
+      img.alt = t.name + (isCraft?' 工藝':' 建築格局') + ' 照片 ' + (i+1);
+      img.onerror = function(){
+        const d = document.createElement('div');
+        d.className = 'broken';
+        d.textContent = '✗ 照片載入失敗';
+        this.replaceWith(d);
+      };
+      fig.appendChild(img);
+      wall.appendChild(fig);
+    });
+  }
+}
+
+const totalPhotos = [...srcFiles(t.pano), ...srcFiles(t.layoutPhotos), ...srcFiles(t.craftPhotos)].length;
+document.getElementById('foot').innerHTML =
+  '小紅香爐：「呢間廟嘅資料就係咁多——多謝細心閱讀！」<br>' +
+  '資料來源：本專案 Excel「天后廟列表」· 照片 '+totalPhotos+' 張<br>' +
+  '<a class="back" href="index.html">← 回到地圖</a>';
+
+/* ===== 回到地圖：優先直接跳返開啟本頁嘅地圖分頁（保證係目前資料夾、一定存在），
+   無 opener（例如直接開檔／書籤）就用 sessionStorage 記號＋普通導航，
+   唔再用 ?back=1 query string（file:// 環境部分瀏覽器會當成檔名而 ERR_FILE_NOT_FOUND） ===== */
+(function(){
+  function goMap(ev){
+    if(ev) ev.preventDefault();
+    try{
+      if(window.opener && !window.opener.closed){
+        window.opener.focus();
+        window.close();
+        return;
+      }
+    }catch(e){}
+    try{ sessionStorage.setItem('tinhau_back','1'); }catch(e){}
+    location.href = 'index.html';
+  }
+  document.querySelectorAll('.back-float, .back').forEach(function(a){
+    a.addEventListener('click', goMap);
+  });
+})();
+</script>
+<style>
+/* ===== 圖片燈箱 ===== */
+#photoWall img{cursor:zoom-in;transition:transform .15s;}
+/* 資料來源分頁：檔名列表 */
+.src-file{
+  font-size:.72rem;color:#8C7F6B;word-break:break-all;line-height:1.9;
+  padding:4px 0 4px 2px;border-bottom:1px dashed #F0E4C8;
+}
+#photoWall img:hover{transform:scale(1.02);}
+#lightbox{position:fixed;inset:0;z-index:100000;display:none;align-items:center;justify-content:center;font-family:"PingFang HK","Noto Sans TC","Microsoft JhengHei",sans-serif;}
+#lightbox.on{display:flex;}
+#lightbox .lb-backdrop{position:absolute;inset:0;background:rgba(18,13,7,.9);cursor:zoom-out;}
+#lightbox .lb-img{position:relative;z-index:1;max-width:92vw;max-height:86vh;border-radius:12px;box-shadow:0 10px 44px rgba(0,0,0,.65);}
+#lightbox .lb-close{position:absolute;top:14px;right:16px;z-index:2;background:rgba(255,253,248,.94);color:#3A3226;border:2px solid #D9A441;border-radius:999px;padding:8px 16px;font-size:.82rem;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+#lightbox .lb-close:hover{background:#FFF6E4;color:#C73E2E;}
+@media(max-width:560px){ #lightbox .lb-close{top:10px;right:10px;padding:6px 12px;font-size:.76rem;} }
+</style>
+<script>
+/* ===== 圖片燈箱：點擊照片放大查看，可關閉 ===== */
+(function(){
+  var lb = document.createElement('div');
+  lb.id = 'lightbox';
+  lb.innerHTML = '<div class="lb-backdrop"></div><img class="lb-img" alt="放大圖片">' +
+                 '<button class="lb-close" type="button">✕ 關閉</button>';
+  document.body.appendChild(lb);
+  var lbImg = lb.querySelector('.lb-img');
+  function lbOpen(src){ lbImg.src = src; lb.classList.add('on'); }
+  function lbClose(){ lb.classList.remove('on'); lbImg.removeAttribute('src'); }
+  lb.querySelector('.lb-close').addEventListener('click', lbClose);
+  lb.querySelector('.lb-backdrop').addEventListener('click', lbClose);
+  document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape') lbClose(); });
+  document.addEventListener('click', function(ev){
+    if(!ev.target.closest) return;
+    var img = ev.target.closest('#photoWall img');
+    if(img && img.tagName === 'IMG' && img.src){
+      ev.preventDefault(); ev.stopPropagation();
+      lbOpen(img.src);
+    }
+  }, true);
+})();
+</script>
+</body>
+</html>
