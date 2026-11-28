@@ -16,15 +16,20 @@ permissions:
   pages: write
   id-token: write
 
+# 注意：這裡刻意「不」設 concurrency.group。
+# 設了 group: "pages" 之後，新 push 會排隊／搶佔前一個 run，
+# 而 GitHub Pages 的 deployment 鎖一旦被搶佔就會出現
+# 「Deploy to GitHub Pages → failure（Deployment failed / another deployment in progress）」。
+# 本專案推送頻率低，讓每次 run 各自獨立部署反而最穩。
 concurrency:
-  group: "pages"
+  group: "pages-${{ github.run_id }}"
   cancel-in-progress: false
 
 jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy_retry.outputs.page_url || steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,6 +43,33 @@ jobs:
         with:
           path: .
 
+      # 部署前先等 15 秒，讓上一個 run 的 deployment 鎖自然釋放。
+      - name: Cool down before deploy
+        run: sleep 15
+
+      # 第 1 次部署。失敗時不中斷 job，交給下面重試。
       - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before retry
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+
+      # 第 2 次部署。
+      - name: Retry deploy
+        id: deploy_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Wait before final retry
+        if: steps.deployment.outcome == 'failure' && steps.deploy_retry.outcome == 'failure'
+        run: sleep 45
+
+      # 第 3 次（最後）部署。三次都失敗才讓整個 run 失敗。
+      - name: Final deploy attempt
+        id: deploy_final
+        if: steps.deployment.outcome == 'failure' && steps.deploy_retry.outcome == 'failure'
         uses: actions/deploy-pages@v5
